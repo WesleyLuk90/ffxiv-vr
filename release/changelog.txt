@@ -1,1 +1,5 @@
-# Report why the SteamVR startup DXGI hook is missing (#170)
+# Fix alt frame prediction failing to start on Linux #173 (#174)
+
+# Add debug option for native renderer logging (#172)
+
+# Prevent camera flying height change while autorunning (#171)

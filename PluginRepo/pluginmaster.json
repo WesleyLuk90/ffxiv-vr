@@ -3,7 +3,7 @@
     "Author": "Steelgunner90",
     "Name": "FFXIV VR",
     "InternalName": "FfxivVR",
-    "AssemblyVersion": "0.0.85.0",
+    "AssemblyVersion": "0.0.86.0",
     "Description": "A VR mod for FFXIV. Run /vr to open settings",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/WesleyLuk90/ffxiv-vr",
@@ -17,10 +17,10 @@
     "LoadPriority": 69420,
     "Punchline": "A VR mod for FFXIV",
     "AcceptsFeedback": true,
-    "Changelog": "# Report why the SteamVR startup DXGI hook is missing (#170)",
-    "DownloadLinkInstall": "https://github.com/WesleyLuk90/ffxiv-vr/releases/download/v0.0.85/FfxivVR.zip",
-    "DownloadLinkTesting": "https://github.com/WesleyLuk90/ffxiv-vr/releases/download/v0.0.85/FfxivVR.zip",
-    "DownloadLinkUpdate": "https://github.com/WesleyLuk90/ffxiv-vr/releases/download/v0.0.85/FfxivVR.zip",
-    "LastUpdated": 1794381479
+    "Changelog": "# Fix alt frame prediction failing to start on Linux #173 (#174)\r\n\r\n# Add debug option for native renderer logging (#172)\r\n\r\n# Prevent camera flying height change while autorunning (#171)",
+    "DownloadLinkInstall": "https://github.com/WesleyLuk90/ffxiv-vr/releases/download/v0.0.86/FfxivVR.zip",
+    "DownloadLinkTesting": "https://github.com/WesleyLuk90/ffxiv-vr/releases/download/v0.0.86/FfxivVR.zip",
+    "DownloadLinkUpdate": "https://github.com/WesleyLuk90/ffxiv-vr/releases/download/v0.0.86/FfxivVR.zip",
+    "LastUpdated": 1797550844
   }
 ]
