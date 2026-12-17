@@ -126,6 +126,14 @@ public unsafe class VRLifecycle(
     {
         logger.Info("Stopping VR");
         logger.Debug($"Stop reason: {stopping.Reason}");
+        try
+        {
+            stopping.Session.FinishFrames();
+        }
+        catch (Exception e)
+        {
+            logger.Error($"Failed to finish pending frames {e}");
+        }
         stopping.Scope.Dispose();
         status = stopping.Reason == StopReason.Restart ? VRStatus.RestartPending.Instance : VRStatus.Off.Instance;
     }

@@ -27,7 +27,7 @@ public class FramePrediction(
         {
             return last + (last - lastLast);
         }
-        return null;
+        return lastPrediction;
     }
 
     public void MarkPredictedFrameTime(long predictedTime)

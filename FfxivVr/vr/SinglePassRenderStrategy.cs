@@ -7,6 +7,7 @@ using Silk.NET.OpenXR;
 using System;
 using System.IO;
 using System.Numerics;
+using System.Threading.Tasks;
 
 namespace FfxivVR;
 
@@ -20,7 +21,6 @@ public unsafe class SinglePassRenderStrategy(
     FfxivVrNative ffxivVrNative,
     DxDeviceContext dxDeviceContext,
     Configuration configuration,
-    WaitFrameService waitFrameService,
     IDalamudPluginInterface pluginInterface
 ) : IRenderStrategy, IDisposable
 {
@@ -28,6 +28,7 @@ public unsafe class SinglePassRenderStrategy(
     public VRSessionData? RenderSessionData { get; private set; }
 
     private FrameState? renderFrameState = null;
+    private Task<FrameState>? waitFrameTask = null;
     private Vector2D<uint>? pendingNativeSize;
     private nint lastCompositingTexture;
     private nint lastGeometryTexture;
@@ -99,8 +100,9 @@ public unsafe class SinglePassRenderStrategy(
         return pluginInterface.ConfigDirectory.FullName;
     }
 
-    public void PrepareCameraPhase(View[] views, VRInputData inputData, VRCameraMode cameraType)
+    public void PrepareCameraPhase(View[] views, VRInputData inputData, VRCameraMode cameraType, Task<FrameState> waitFrameTask)
     {
+        this.waitFrameTask = waitFrameTask;
         VRSessionData = new VRSessionData(views, inputData, cameraType);
     }
 
@@ -203,6 +205,7 @@ public unsafe class SinglePassRenderStrategy(
         {
             logger.Trace("Wait for VR frame sync");
             renderer.StartFrame();
+            renderFrameState = null;
             if (frameState.ShouldRender == 1)
             {
                 ffxivVrNative.SetRenderHooksEnabled(false);
@@ -217,20 +220,20 @@ public unsafe class SinglePassRenderStrategy(
                 renderer.SkipFrame(frameState);
             }
             RenderSessionData = null;
-            renderFrameState = null;
         }
         ffxivVrNative.SetRenderHooksEnabled(false);
         renderer.RenderWindow(Eye.Left);
         ffxivVrNative.SetRenderHooksEnabled(true);
-        if (VRSessionData is VRSessionData phase)
+        if (VRSessionData is VRSessionData phase && waitFrameTask is Task<FrameState> task)
         {
-            var nextFrameState = waitFrameService.WaitFrame();
+            VRSessionData = null;
+            waitFrameTask = null;
+            var nextFrameState = task.Result;
+            framePrediction.MarkPredictedFrameTime(nextFrameState.PredictedDisplayTime);
             if (nextFrameState.ShouldRender == 1)
             {
-                framePrediction.MarkPredictedFrameTime(nextFrameState.PredictedDisplayTime);
                 renderFrameState = nextFrameState;
                 RenderSessionData = phase;
-                VRSessionData = null;
             }
             else
             {
@@ -250,10 +253,15 @@ public unsafe class SinglePassRenderStrategy(
         if (renderFrameState is FrameState fs)
         {
             renderer.StartFrame();
-            renderer.SkipFrame(fs);
             renderFrameState = null;
+            renderer.SkipFrame(fs);
         }
-        // waitFrameTask = null;
+        RenderSessionData = null;
+        if (waitFrameTask is Task<FrameState> task)
+        {
+            waitFrameTask = null;
+            renderer.SkipWaitedFrame(task);
+        }
         framePrediction.Reset();
     }
 }

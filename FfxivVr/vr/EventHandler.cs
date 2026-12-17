@@ -95,8 +95,8 @@ public class EventHandler(
                 }
             case SessionState.Stopping:
                 {
-                    waitFrameService.SessionStopped();
                     renderStrategy.OnSessionEnd();
+                    waitFrameService.SessionStopped();
                     xr.EndSession(vrSystem.Session).CheckResult("EndSession");
                     return SessionEvent.Ended.Instance;
                 }
