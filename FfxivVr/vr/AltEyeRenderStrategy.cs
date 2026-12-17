@@ -13,8 +13,7 @@ public unsafe class AltEyeRenderStrategy(
     Logger logger,
     InputManager inputManager,
     RenderPipelineInjector renderPipelineInjector,
-    VRCamera vrCamera,
-    WaitFrameService waitFrameService
+    VRCamera vrCamera
 ) : IRenderStrategy
 {
     public VRSessionData? VRSessionData { get; private set; }
@@ -51,10 +50,10 @@ public unsafe class AltEyeRenderStrategy(
         }
     }
 
-    public void PrepareCameraPhase(View[] views, VRInputData inputData, VRCameraMode cameraType)
+    public void PrepareCameraPhase(View[] views, VRInputData inputData, VRCameraMode cameraType, Task<FrameState> waitFrameTask)
     {
         eye = Eye.Left;
-        waitFrameTask = waitFrameService.WaitFrameTask();
+        this.waitFrameTask = waitFrameTask;
         VRSessionData = new VRSessionData(views, inputData, cameraType);
     }
 
@@ -102,6 +101,7 @@ public unsafe class AltEyeRenderStrategy(
             var frameState = leftRenderPhase.WaitFrame();
             framePrediction.MarkPredictedFrameTime(frameState.PredictedDisplayTime);
             renderer.StartFrame();
+            renderPhase = null;
             // Skip presenting the left view to avoid flicker when displaying the right view
             shouldPresent = false;
             if (frameState.ShouldRender == 1)
@@ -114,7 +114,6 @@ public unsafe class AltEyeRenderStrategy(
             {
                 logger.Trace("Frame skipped");
                 renderer.SkipFrame(frameState);
-                renderPhase = null;
             }
         }
         else if (renderPhase is RightRenderPhase rightRenderPhase)
@@ -135,6 +134,7 @@ public unsafe class AltEyeRenderStrategy(
                         phase.ResetGameCamera();
                         eye = Eye.Right;
                         renderPhase = new LeftRenderPhase(phase.Views, waitFrameTask!, phase.VRInputData);
+                        waitFrameTask = null;
                         break;
                     }
                 case Eye.Right:
@@ -154,14 +154,19 @@ public unsafe class AltEyeRenderStrategy(
         VRSessionData = null;
         if (renderPhase is LeftRenderPhase left)
         {
-            renderer.StartFrame();
-            renderer.SkipFrame(left.WaitFrame());
+            renderPhase = null;
+            renderer.SkipWaitedFrame(left.WaitFrameTask);
         }
         if (renderPhase is RightRenderPhase right)
         {
             renderer.SkipFrame(right.FrameState);
         }
         renderPhase = null;
+        if (waitFrameTask is Task<FrameState> task)
+        {
+            waitFrameTask = null;
+            renderer.SkipWaitedFrame(task);
+        }
         framePrediction.Reset();
     }
 }

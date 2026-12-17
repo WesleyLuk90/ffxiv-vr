@@ -35,7 +35,8 @@ public unsafe class VRSession(
     FirstPersonManager firstPersonManager,
     Debugging debugging,
     ITargetManager targetManager,
-    NameplateModifier nameplateModifier
+    NameplateModifier nameplateModifier,
+    WaitFrameService waitFrameService
 )
 {
     public void Initialize()
@@ -59,6 +60,12 @@ public unsafe class VRSession(
     public bool OnPresentFrame()
     {
         return renderStrategy.OnPresentFrame();
+    }
+
+    public void FinishFrames()
+    {
+        renderStrategy.OnSessionEnd();
+        waitFrameService.SessionStopped();
     }
 
     public bool ShouldRerunGameLoop()
@@ -141,7 +148,13 @@ public unsafe class VRSession(
 
     public void PrepareFrame(float ticks)
     {
+        if (renderStrategy.VRSessionData is not null)
+        {
+            logger.Trace("Previous frame has not been presented yet");
+            return;
+        }
         logger.Trace("Starting cycle");
+        var waitFrameTask = waitFrameService.WaitFrameTask();
         long predictedTime;
         if (!configuration.AltFramePrediction)
         {
@@ -149,7 +162,7 @@ public unsafe class VRSession(
         }
         else
         {
-            predictedTime = framePrediction.GetAltPredictedFrameTime() ?? framePrediction.GetPredictedFrameTime();
+            predictedTime = framePrediction.GetAltPredictedFrameTime() ?? waitFrameTask.Result.PredictedDisplayTime;
         }
 
         var views = vrSpace.LocateView(predictedTime);
@@ -158,7 +171,7 @@ public unsafe class VRSession(
         VRCameraMode cameraType = vrCamera.GetVRCameraType(localSpaceHeight, configuration.BodyTracking && inputData.HasBodyData());
         vrUI.Update(views[0], ticks);
 
-        renderStrategy.PrepareCameraPhase(views, inputData, cameraType);
+        renderStrategy.PrepareCameraPhase(views, inputData, cameraType, waitFrameTask);
 
         if (cameraType.ShouldLockCameraVerticalRotation)
         {

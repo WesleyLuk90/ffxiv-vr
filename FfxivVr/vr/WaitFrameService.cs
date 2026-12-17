@@ -24,7 +24,7 @@ public unsafe class WaitFrameService(
         sessionStatus = false;
         mutex.ReleaseMutex();
     }
-    internal FrameState WaitFrame()
+    private FrameState WaitFrame()
     {
         var frameState = new FrameState(next: null);
         mutex.WaitOne();

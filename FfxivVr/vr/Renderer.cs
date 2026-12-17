@@ -4,6 +4,7 @@ using Silk.NET.Direct3D11;
 using Silk.NET.Maths;
 using Silk.NET.OpenXR;
 using System;
+using System.Threading.Tasks;
 
 namespace FfxivVR;
 
@@ -74,6 +75,13 @@ public unsafe class Renderer(
             layers: null
         );
         xr.EndFrame(system.Session, ref endFrameInfo).CheckResult("EndFrame");
+    }
+
+    internal void SkipWaitedFrame(Task<FrameState> waitFrameTask)
+    {
+        var frameState = waitFrameTask.Result;
+        StartFrame();
+        SkipFrame(frameState);
     }
 
     internal CompositionLayerProjectionView RenderEye(
